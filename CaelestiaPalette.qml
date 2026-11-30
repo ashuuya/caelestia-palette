@@ -18,7 +18,8 @@ Singleton {
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/caelestia`
     // Test hook: point the module at a fixture instead of the live palette.
     readonly property string schemePath: Quickshell.env("CAELESTIA_PALETTE_SCHEME") || `${root.stateDir}/scheme.json`
-    readonly property string wallpaperPath: `${root.stateDir}/wallpaper/path.txt`
+    // Test hook: same idea for the wallpaper path.
+    readonly property string wallpaperPath: Quickshell.env("CAELESTIA_PALETTE_WALLPAPER") || `${root.stateDir}/wallpaper/path.txt`
 
     property bool ready: false
     property string error: ""
@@ -92,6 +93,8 @@ Singleton {
     function fail(reason: string): void {
         root.ready = false;
         root.error = reason;
+        root.colours = ({});
+        root.mode = "";
     }
 
     function load(): void {
@@ -113,8 +116,14 @@ Singleton {
         }
 
         const out = {};
-        for (const [name, colour] of Object.entries(scheme.colours))
-            out[name] = `#${colour}`;
+        for (const [name, colour] of Object.entries(scheme.colours)) {
+            const hex = typeof colour === "string" ? colour.replace(/^#/, "").toLowerCase() : "";
+            if (!/^[0-9a-f]{6}$/.test(hex)) {
+                root.fail(`invalid colour "${name}" in ${root.schemePath}: "${colour}"`);
+                return;
+            }
+            out[name] = `#${hex}`;
+        }
 
         root.colours = out;
         root.mode = scheme.mode;

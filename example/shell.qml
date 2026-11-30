@@ -63,7 +63,7 @@ ShellRoot {
                 Text {
                     color: shell.palette.on(shell.palette.colours.surface)
                     font.pixelSize: 14
-                    text: `primary ${shell.palette.colours.primary} · wall luminance ${shell.palette.wallLuminance.toFixed(3)} · repaints ${shell.repaints}`
+                    text: `primary ${shell.palette.colours.primary} · wall luminance ${shell.palette.wallLuminance.toFixed(3)} · scheme reloads ${shell.repaints}`
                 }
 
                 Row {

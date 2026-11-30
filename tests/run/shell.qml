@@ -15,6 +15,8 @@ ShellRoot {
     readonly property string fixturePath: Quickshell.env("CAELESTIA_PALETTE_SCHEME") || ""
     readonly property string expectedMode: Quickshell.env("CAELESTIA_PALETTE_MODE") || ""
     readonly property string failureCase: Quickshell.env("CAELESTIA_PALETTE_FAILURE") || ""
+    readonly property string wallpaperPath: Quickshell.env("CAELESTIA_PALETTE_WALLPAPER") || ""
+    readonly property string whiteWallpaper: `${Quickshell.shellRoot}/../fixtures/wallpaper-white.png`
 
     property int passes: 0
     property int failures: 0
@@ -22,7 +24,10 @@ ShellRoot {
     property bool finished: false
     property bool fixtureChecked: false
     property bool reloadStarted: false
+    property bool reloadChecked: false
+    property bool wallpaperStarted: false
     property real deadline: 0
+    property int changedBeforeWallpaper: 0
     property string nextMode: ""
     property string nextPrimary: ""
 
@@ -64,10 +69,11 @@ ShellRoot {
 
         for (const key of keys) {
             const value = CaelestiaPalette.colours[key];
-            root.check(typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value), `role ${key} is a colour`);
+            root.check(typeof value === "string" && /^#[0-9a-f]{6}$/.test(value), `role ${key} is a lowercase colour`);
         }
 
         root.checkEqual(CaelestiaPalette.colours.primary, `#${fixture.colours.primary}`, "primary value");
+        root.checkEqual(CaelestiaPalette.colours.success, `#${fixture.colours.success.toLowerCase()}`, "uppercase role is normalised");
         root.check(CaelestiaPalette.error === "", `no error (${CaelestiaPalette.error})`);
     }
 
@@ -119,6 +125,8 @@ ShellRoot {
             root.check(CaelestiaPalette.error.length > 0, `${root.failureCase}: error is set (${CaelestiaPalette.error})`);
             if (root.failureCase === "invalid JSON")
                 root.check(CaelestiaPalette.error.includes("invalid JSON"), `${root.failureCase}: parse error reported (${CaelestiaPalette.error})`);
+            if (root.failureCase === "bad colour")
+                root.check(CaelestiaPalette.error.includes("invalid colour"), `${root.failureCase}: colour error reported (${CaelestiaPalette.error})`);
             root.checkEqual(CaelestiaPalette.mode, "", `${root.failureCase}: mode is empty`);
             root.checkEqual(Object.keys(CaelestiaPalette.colours).length, 0, `${root.failureCase}: no colours`);
             root.finish();
@@ -141,9 +149,32 @@ ShellRoot {
         }
 
         if (root.reloadStarted && CaelestiaPalette.mode === root.nextMode && CaelestiaPalette.colours.primary === root.nextPrimary) {
-            root.check(root.changedCount > 0, `changed signal emitted (${root.changedCount})`);
-            root.checkEqual(CaelestiaPalette.colours.primary, root.nextPrimary, "live reload primary");
-            root.finish();
+            if (!root.reloadChecked) {
+                root.reloadChecked = true;
+                root.check(root.changedCount > 0, `changed signal emitted (${root.changedCount})`);
+                root.checkEqual(CaelestiaPalette.colours.primary, root.nextPrimary, "live reload primary");
+            }
+
+            if (root.wallpaperPath === "") {
+                root.finish();
+                return;
+            }
+
+            if (!root.wallpaperStarted) {
+                if (CaelestiaPalette.wallLuminance > 0.01)
+                    return;
+                root.check(CaelestiaPalette.wallLuminance < 0.01, `initial wall luminance is dark (${CaelestiaPalette.wallLuminance})`);
+                root.changedBeforeWallpaper = root.changedCount;
+                root.wallpaperStarted = true;
+                wallpaperWriter.setText(root.whiteWallpaper);
+                return;
+            }
+
+            if (CaelestiaPalette.wallLuminance > 0.9) {
+                root.check(true, `wall luminance updated (${CaelestiaPalette.wallLuminance})`);
+                root.checkEqual(root.changedCount, root.changedBeforeWallpaper, "wallpaper swap does not emit changed");
+                root.finish();
+            }
         }
     }
 
@@ -175,6 +206,13 @@ ShellRoot {
         id: writer
 
         path: root.fixturePath
+        watchChanges: false
+    }
+
+    FileView {
+        id: wallpaperWriter
+
+        path: root.wallpaperPath
         watchChanges: false
     }
 
