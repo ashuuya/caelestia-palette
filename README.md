@@ -1,4 +1,4 @@
-# Caelestia.Palette
+# Caelestia Palette
 
 Общий палитровый модуль для QML-приложений Caelestia, работающих вне shell.
 Читает `~/.local/state/caelestia/scheme.json`, отдаёт 120 ролей палитры и те же
@@ -7,6 +7,9 @@ shell. Следит за файлом и перекрашивает потреб
 светлой темах.
 
 Версия: **0.1.0**. Лицензия: **GPL-3.0-or-later**.
+
+Не выпущено (пойдёт в следующую версию): синглтон переименован из `Palette` в
+`CaelestiaPalette`, добавлен тест на невалидный JSON.
 
 ## Требования
 
@@ -24,21 +27,21 @@ shell. Следит за файлом и перекрашивает потреб
 git submodule add https://github.com/ashuuya/caelestia-palette.git extern/caelestia-palette
 ```
 
-Импорт — только с пространством имён:
+Импорт обычный, относительный:
 
 ```qml
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 ```
 
-`Palette` — встроенный value type QtQuick, он перекрывает одноимённый
-синглтон при обычном импорте. Поэтому обращение идёт через префикс:
+Синглтон называется `CaelestiaPalette` и не конфликтует со встроенным value
+type QtQuick `Palette`:
 
 ```qml
 Rectangle {
-    color: CaelestiaPalette.Palette.layer(CaelestiaPalette.Palette.colours.surface, 0)
+    color: CaelestiaPalette.layer(CaelestiaPalette.colours.surface, 0)
 
     Text {
-        color: CaelestiaPalette.Palette.on(CaelestiaPalette.Palette.colours.surface)
+        color: CaelestiaPalette.on(CaelestiaPalette.colours.surface)
         text: "Caelestia"
     }
 }
@@ -46,7 +49,7 @@ Rectangle {
 
 ## API
 
-Синглтон `Palette`:
+Синглтон `CaelestiaPalette`:
 
 | Имя | Тип | Описание |
 |---|---|---|
@@ -102,13 +105,13 @@ env XDG_STATE_HOME=/tmp/palette-demo qs -p example
 
 Набор запускается внутри Quickshell (`qs -p tests/run`), потому что
 `qmltestrunner` не видит статически слинкованный плагин Quickshell. Проверяются
-обе темы и отсутствие файла: 120 ролей, значения `layer()` / `alterColour()` /
-`on()` против эталона, выведенного из shell, сигнал `changed` и живая
-перезагрузка файла.
+обе темы, отсутствие файла и невалидный JSON: 120 ролей, значения `layer()` /
+`alterColour()` / `on()` против эталона, выведенного из shell, сигнал `changed`
+и живая перезагрузка файла.
 
 ## Лицензия
 
-Caelestia.Palette распространяется под GNU General Public License v3.0 или
+Caelestia Palette распространяется под GNU General Public License v3.0 или
 позднее (GPL-3.0-or-later). Полный текст — в `LICENSE`. Каждый исходный файл
 несёт заголовок `SPDX-License-Identifier: GPL-3.0-or-later`. Потребитель должен
 быть совместим с GPL-3.0.

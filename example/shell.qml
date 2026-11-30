@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Minimal Caelestia.Palette consumer: shows the live palette, the layer()
+// Minimal Caelestia Palette consumer: shows the live palette, the layer()
 // surfaces and the on() text colour, and repaints when scheme.json changes.
 
 import QtQuick
 import Quickshell
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 ShellRoot {
     id: shell
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     property int repaints: 0
 
     Connections {
@@ -23,7 +23,7 @@ ShellRoot {
     FloatingWindow {
         id: window
 
-        title: "Caelestia.Palette example"
+        title: "Caelestia Palette example"
         implicitWidth: 760
         implicitHeight: 560
         visible: true
@@ -36,7 +36,7 @@ ShellRoot {
             wrapMode: Text.Wrap
             color: Qt.rgba(1, 1, 1, 1)
             font.pixelSize: 18
-            text: shell.palette.error !== "" ? `Palette error: ${shell.palette.error}` : "Waiting for scheme.json…"
+            text: shell.palette.error !== "" ? `Caelestia Palette error: ${shell.palette.error}` : "Waiting for scheme.json…"
         }
 
         Loader {
@@ -57,7 +57,7 @@ ShellRoot {
                     color: shell.palette.on(shell.palette.colours.surface)
                     font.pixelSize: 22
                     font.bold: true
-                    text: `Caelestia.Palette — ${shell.palette.mode}`
+                    text: `Caelestia Palette — ${shell.palette.mode}`
                 }
 
                 Text {

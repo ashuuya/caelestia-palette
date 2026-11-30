@@ -6,18 +6,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 run_case() {
-    local mode="$1" fixture="$2" missing="${3:-}"
+    local mode="$1" fixture="$2" failure="${3:-}" invalid="${4:-}"
     local tmp out path pid i
     tmp=$(mktemp -d)
     out="$tmp/out.log"
-    if [ -n "$missing" ]; then
+    if [ -n "$failure" ] && [ -n "$invalid" ]; then
+        printf '%s' '{ "colours": ' >"$tmp/scheme.json"
+        path="$tmp/scheme.json"
+    elif [ -n "$failure" ]; then
         path="$tmp/absent.json"
     else
         cp "$fixture" "$tmp/scheme.json"
         path="$tmp/scheme.json"
     fi
 
-    CAELESTIA_PALETTE_SCHEME="$path" CAELESTIA_PALETTE_MODE="$mode" CAELESTIA_PALETTE_MISSING="$missing" qs -p tests/run --no-color >"$out" 2>&1 &
+    CAELESTIA_PALETTE_SCHEME="$path" CAELESTIA_PALETTE_MODE="$mode" CAELESTIA_PALETTE_FAILURE="$failure" qs -p tests/run --no-color >"$out" 2>&1 &
     pid=$!
 
     for i in $(seq 1 300); do
@@ -40,5 +43,6 @@ run_case() {
 
 run_case dark tests/fixtures/scheme-dark.json
 run_case light tests/fixtures/scheme-light.json
-run_case "" "" 1
+run_case "" "" "missing scheme"
+run_case "" "" "invalid JSON" 1
 echo "ALL SUITES PASSED"

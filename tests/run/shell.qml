@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Unit test harness for Caelestia.Palette. Runs inside Quickshell because the
+// Unit test harness for Caelestia Palette. Runs inside Quickshell because the
 // Quickshell QML plugin is statically linked into the qs binary and cannot be
 // loaded by qmltestrunner. See tests/run.sh for the runner.
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "palette" as CaelestiaPalette
+import "palette"
 
 ShellRoot {
     id: root
 
     readonly property string fixturePath: Quickshell.env("CAELESTIA_PALETTE_SCHEME") || ""
     readonly property string expectedMode: Quickshell.env("CAELESTIA_PALETTE_MODE") || ""
-    readonly property bool missingCase: Quickshell.env("CAELESTIA_PALETTE_MISSING") === "1"
+    readonly property string failureCase: Quickshell.env("CAELESTIA_PALETTE_FAILURE") || ""
 
     property int passes: 0
     property int failures: 0
@@ -58,17 +58,17 @@ ShellRoot {
         const fixture = JSON.parse(fixtureFile.text());
         const keys = Object.keys(fixture.colours);
 
-        root.checkEqual(CaelestiaPalette.Palette.mode, root.expectedMode, "mode");
+        root.checkEqual(CaelestiaPalette.mode, root.expectedMode, "mode");
         root.checkEqual(keys.length, 120, "fixture role count");
-        root.checkEqual(Object.keys(CaelestiaPalette.Palette.colours).length, 120, "exposed role count");
+        root.checkEqual(Object.keys(CaelestiaPalette.colours).length, 120, "exposed role count");
 
         for (const key of keys) {
-            const value = CaelestiaPalette.Palette.colours[key];
+            const value = CaelestiaPalette.colours[key];
             root.check(typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value), `role ${key} is a colour`);
         }
 
-        root.checkEqual(CaelestiaPalette.Palette.colours.primary, `#${fixture.colours.primary}`, "primary value");
-        root.check(CaelestiaPalette.Palette.error === "", `no error (${CaelestiaPalette.Palette.error})`);
+        root.checkEqual(CaelestiaPalette.colours.primary, `#${fixture.colours.primary}`, "primary value");
+        root.check(CaelestiaPalette.error === "", `no error (${CaelestiaPalette.error})`);
     }
 
     function runMathChecks(): void {
@@ -112,24 +112,26 @@ ShellRoot {
             return;
         }
 
-        if (root.missingCase) {
-            if (CaelestiaPalette.Palette.error === "")
+        if (root.failureCase !== "") {
+            if (CaelestiaPalette.error === "")
                 return;
-            root.check(!CaelestiaPalette.Palette.ready, "missing scheme: not ready");
-            root.check(CaelestiaPalette.Palette.error.length > 0, `missing scheme: error is set (${CaelestiaPalette.Palette.error})`);
-            root.checkEqual(CaelestiaPalette.Palette.mode, "", "missing scheme: mode is empty");
-            root.checkEqual(Object.keys(CaelestiaPalette.Palette.colours).length, 0, "missing scheme: no colours");
+            root.check(!CaelestiaPalette.ready, `${root.failureCase}: not ready`);
+            root.check(CaelestiaPalette.error.length > 0, `${root.failureCase}: error is set (${CaelestiaPalette.error})`);
+            if (root.failureCase === "invalid JSON")
+                root.check(CaelestiaPalette.error.includes("invalid JSON"), `${root.failureCase}: parse error reported (${CaelestiaPalette.error})`);
+            root.checkEqual(CaelestiaPalette.mode, "", `${root.failureCase}: mode is empty`);
+            root.checkEqual(Object.keys(CaelestiaPalette.colours).length, 0, `${root.failureCase}: no colours`);
             root.finish();
             return;
         }
 
         if (!root.fixtureChecked) {
-            if (CaelestiaPalette.Palette.error !== "") {
-                root.check(false, `palette error: ${CaelestiaPalette.Palette.error}`);
+            if (CaelestiaPalette.error !== "") {
+                root.check(false, `palette error: ${CaelestiaPalette.error}`);
                 root.finish();
                 return;
             }
-            if (!CaelestiaPalette.Palette.ready)
+            if (!CaelestiaPalette.ready)
                 return;
             root.fixtureChecked = true;
             root.runFixtureChecks();
@@ -138,9 +140,9 @@ ShellRoot {
             return;
         }
 
-        if (root.reloadStarted && CaelestiaPalette.Palette.mode === root.nextMode && CaelestiaPalette.Palette.colours.primary === root.nextPrimary) {
+        if (root.reloadStarted && CaelestiaPalette.mode === root.nextMode && CaelestiaPalette.colours.primary === root.nextPrimary) {
             root.check(root.changedCount > 0, `changed signal emitted (${root.changedCount})`);
-            root.checkEqual(CaelestiaPalette.Palette.colours.primary, root.nextPrimary, "live reload primary");
+            root.checkEqual(CaelestiaPalette.colours.primary, root.nextPrimary, "live reload primary");
             root.finish();
         }
     }
@@ -177,7 +179,7 @@ ShellRoot {
     }
 
     Connections {
-        target: CaelestiaPalette.Palette
+        target: CaelestiaPalette
 
         function onChanged(): void {
             root.changedCount++;

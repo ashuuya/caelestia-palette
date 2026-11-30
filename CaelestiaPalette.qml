@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Caelestia.Palette — shared palette adapter for QML applications running
+// Caelestia Palette — shared palette adapter for QML applications running
 // outside the Caelestia shell. Reads ~/.local/state/caelestia/scheme.json and
 // exposes the same colour helpers as the shell's services/Colours.qml.
 
