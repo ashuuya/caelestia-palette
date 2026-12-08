@@ -38,9 +38,9 @@ Singleton {
 
     function alterColour(c: color, alter: var, layer: var): color {
         // Shell form: alterColour(colour, alpha, layer).
-        // SPEC form: alterColour(colour, alter) uses the configured layer alpha.
+        // SPEC form: alterColour(colour, alpha) defaults to layer 1.
         if (layer === undefined)
-            return math.alterColour(c, math.layers, alter ?? 1);
+            return math.alterColour(c, alter ?? 1, 1);
         return math.alterColour(c, alter, layer);
     }
 

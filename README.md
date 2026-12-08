@@ -1,52 +1,91 @@
 # Caelestia Palette
 
-Общий палитровый модуль для QML-приложений Caelestia, работающих вне shell.
-Читает `~/.local/state/caelestia/scheme.json`, отдаёт 120 ролей палитры и те же
-помощники `layer()` / `alterColour()` / `on()`, что и `services/Colours.qml`
-shell. Следит за файлом и перекрашивает потребителей на лету, в тёмной и
-светлой темах.
+Палитровый QML-модуль `Caelestia.Palette` для приложений Caelestia, работающих
+вне shell. Читает `~/.local/state/caelestia/scheme.json`, отдаёт роли палитры и
+те же `layer()` / `alterColour()` / `on()`, что и `services/Colours.qml` shell.
+Следит за файлом и перекрашивает приложение без перезапуска, в тёмной и светлой
+темах.
 
-Версия: **0.2.0**. Лицензия: **GPL-3.0-or-later**.
-
-0.2.0: синглтон переименован из `Palette` в `CaelestiaPalette` (breaking),
-импорт стал без пространства имён; hex-роли нормализуются в нижний регистр,
-битая роль даёт ошибку; добавлены тесты на невалидный JSON, битую роль и
-смену только обоев.
+Версия: **1.0.0**. Лицензия: **GPL-3.0-or-later**. API заморожен — точный
+список членов и правила в [CONTRACT.md](CONTRACT.md), история в
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Требования
 
-- Quickshell (модуль исполняется внутри Quickshell, не в `qmltestrunner`);
-- установленный `caelestia-shell` — модули `Caelestia.Config` (прозрачность) и
-  `Caelestia.Images` (яркость обоев);
+- Quickshell — модуль исполняется внутри него, не в `qmltestrunner`;
+- `caelestia-shell >= 2.5.0` — модули `Caelestia.Config` (прозрачность) и
+  `Caelestia.Images` (яркость обоев) приходят оттуда;
 - действующий `scheme.json`, созданный Caelestia. Своей палитры и fallback у
   модуля нет.
 
+## Установка
+
+Пакетом (Arch, файл из GitHub Releases):
+
+```
+sudo pacman -U caelestia-palette-1.0.0-1-any.pkg.tar.zst
+```
+
+Из исходников в систему:
+
+```
+cmake -B build -S . -DCMAKE_INSTALL_PREFIX=/usr
+sudo cmake --install build
+```
+
+Без root, в домашний префикс:
+
+```
+cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$HOME/.local
+cmake --install build
+```
+
+В путях импорта QML по умолчанию каталога `~/.local/lib/qt6/qml` нет, поэтому
+для user-local установки приложению нужен `QML_IMPORT_PATH`:
+
+```
+QML_IMPORT_PATH=$HOME/.local/lib/qt6/qml qs -p /path/to/app
+```
+
 ## Подключение
 
-Модуль подключается как git-submodule в `extern/caelestia-palette`:
-
-```
-git submodule add https://github.com/ashuuya/caelestia-palette.git extern/caelestia-palette
+```qml
+import Caelestia.Palette
 ```
 
-Импорт обычный, относительный:
+Минимальное приложение:
 
 ```qml
-import "extern/caelestia-palette"
-```
+import QtQuick
+import Quickshell
+import Caelestia.Palette
 
-Синглтон называется `CaelestiaPalette` и не конфликтует со встроенным value
-type QtQuick `Palette`:
+ShellRoot {
+    FloatingWindow {
+        implicitWidth: 480
+        implicitHeight: 320
+        visible: true
+        color: CaelestiaPalette.ready
+            ? CaelestiaPalette.layer(CaelestiaPalette.colours.surface, 0)
+            : "#262626"
 
-```qml
-Rectangle {
-    color: CaelestiaPalette.layer(CaelestiaPalette.colours.surface, 0)
-
-    Text {
-        color: CaelestiaPalette.on(CaelestiaPalette.colours.surface)
-        text: "Caelestia"
+        Text {
+            anchors.centerIn: parent
+            color: CaelestiaPalette.on(CaelestiaPalette.colours.surface)
+            font.pixelSize: 20
+            text: CaelestiaPalette.ready
+                ? `Caelestia Palette — ${CaelestiaPalette.mode}`
+                : `Palette error: ${CaelestiaPalette.error}`
+        }
     }
 }
+```
+
+Полный пример со слоями, ролями и счётчиком перезагрузок — `example/shell.qml`.
+Запуск против установленного модуля:
+
+```
+qs -p example
 ```
 
 ## API
@@ -55,7 +94,7 @@ Rectangle {
 
 | Имя | Тип | Описание |
 |---|---|---|
-| `colours` | `var` | объект со всеми 120 ролями `scheme.json`; значения всегда `#rrggbb` в нижнем регистре |
+| `colours` | `var` | объект со всеми ролями `scheme.json`; значения всегда `#rrggbb` в нижнем регистре |
 | `mode` | `string` | `"dark"` или `"light"`, из `scheme.json` |
 | `ready` | `bool` | палитра загружена и валидна |
 | `error` | `string` | причина, если `ready === false`; иначе пусто |
@@ -67,8 +106,8 @@ Rectangle {
 | Вызов | Описание |
 |---|---|
 | `layer(colour, layer)` | `layer === 0` — базовый слой с альфой `transparency.base`; `1..N` — `alterColour()` с альфой `transparency.layers`. При выключенной прозрачности возвращает цвет без изменений. |
-| `alterColour(colour, alter)` | форма SPEC: альфа `alter`, номер слоя по умолчанию `1` |
-| `alterColour(colour, alter, layer)` | форма shell: альфа `alter`, явный номер слоя |
+| `alterColour(colour, alpha)` | форма SPEC: альфа `alpha`, номер слоя `1` |
+| `alterColour(colour, alpha, layer)` | форма shell: альфа `alpha`, явный номер слоя |
 | `on(colour)` | контрастный текст: светлый на тёмном, тёмный на светлом |
 
 Коэффициенты и эвристики взяты из `services/Colours.qml` без изменений;
@@ -81,39 +120,45 @@ Rectangle {
 Если `scheme.json` отсутствует, не читается, невалиден или содержит роль не в
 формате 6 hex-символов, модуль не падает и не подставляет цвета:
 `ready === false`, в `error` — текст причины, `colours` пуст. Потребитель обязан
-показать ошибку. Восстановление файла подхватывается на лету, как и любое
-изменение палитры.
+показать ошибку. Восстановление файла подхватывается на лету.
 
-## Пример
+## Совместимость
 
-```
-qs -p example
-```
+Контракт — [CONTRACT.md](CONTRACT.md). Коротко:
 
-Пример показывает режим, роли, слои `layer()`, текст `on()` и счётчик
-перезагрузок `scheme.json`. Для проверки без живой палитры можно подставить
-фикстуры:
+- имена и сигнатуры членов выше не меняются; новые возможности только
+  добавляются;
+- значения цветов и коэффициенты следуют за shell и могут измениться в
+  минорном релизе — это не поломка, а цель модуля;
+- версия пакета (`pacman -Q caelestia-palette`) — это номер релиза, а не API;
+  `depends>=` в pacman гарантирует только наличие пакета, не совместимость;
+- если несовместимое изменение когда-нибудь понадобится, появится второй тип
+  `CaelestiaPalette2` рядом, а старый продолжит работать. Заранее этот механизм
+  не строится.
 
-```
-env XDG_STATE_HOME=/tmp/palette-demo qs -p example
-```
+Потребитель, зафиксированный на 0.2.0, может продолжать использовать
+git-сабмодуль и `import "extern/caelestia-palette"`; контрактом это не является.
 
-предварительно положив `tests/fixtures/scheme-dark.json` в
-`/tmp/palette-demo/caelestia/scheme.json`.
+## Для агентов
+
+Если по этому файлу пишется приложение:
+
+1. Прочитай `CONTRACT.md` целиком и используй только члены оттуда.
+2. Не копируй математику цветов и не заводи своих `layer()`/`on()` — расхождение
+   с shell считается багом.
+3. Не подставляй fallback-палитру: при `ready === false` покажи `error`.
+4. Размеры, шрифты, анимации бери из `Caelestia.Config`, а не из палитры.
+5. Приложение должно быть GPL-3.0-совместимым.
 
 ## Тесты
 
 ```
-./tests/run.sh
+./tests/run.sh      # в репозитории: фикстуры, математика, перезагрузка
+./tests/install.sh  # установка в staging и контракт через QML_IMPORT_PATH
 ```
 
-Набор запускается внутри Quickshell (`qs -p tests/run`), потому что
-`qmltestrunner` не видит статически слинкованный плагин Quickshell. Проверяются
-обе темы, отсутствие файла, невалидный JSON и битая роль: 120 ролей, нижний
-регистр hex, значения `layer()` / `alterColour()` / `on()` против эталона,
-выведенного из shell, сигнал `changed` и живая перезагрузка файла. Отдельно
-проверяется, что смена только обоев меняет `wallLuminance`, но не шлёт
-`changed`.
+Оба набора запускаются внутри Quickshell (`qs -p`), потому что `qmltestrunner`
+не видит статически слинкованный плагин Quickshell.
 
 ## Лицензия
 
